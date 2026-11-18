@@ -107,6 +107,8 @@ export function useInventoryStore() {
   const [dailyHlGoal, setDailyHlGoal] = useState(null);
   // Meta diaria de blísteres (sixpacks) de cerveza y malta -- ver goals.js.
   const [dailyBlisterGoal, setDailyBlisterGoal] = useState(null);
+  // Metas diarias por producto ({ M1500: 40, ... }, en unidades) -- ver PRODUCT_GOAL_CODES en goals.js.
+  const [productGoals, setProductGoals] = useState({});
   // Lista de espera: clientes que quieren X unidades de un producto cuando
   // llegue la próxima entrada. Independiente del stock y de los pedidos --
   // no aparta unidades. [{ id, code, customerName, qty, createdAt }]
@@ -207,7 +209,7 @@ export function useInventoryStore() {
   }
   const currentPersistedState = {
     stock, movements, lastAdjustedAt, products,
-    prices, cumulativeRevenue, cumulativeHl, exchangeRate, commissionPercent, showPrices, hlGoal, dailyHlGoal, dailyBlisterGoal, waitlist, customers, productFormats, whatsappPhone,
+    prices, cumulativeRevenue, cumulativeHl, exchangeRate, commissionPercent, showPrices, hlGoal, dailyHlGoal, dailyBlisterGoal, productGoals, waitlist, customers, productFormats, whatsappPhone,
     whatsappContactName, supervisorPhone, supervisorContactName, cierreVentasHour,
     senderName, sendSenderName, sendBusinessName, showRecommendations, showPortalCheck, billToCloud, messageToBilling, lastBackupAt, pricesAreUsd,
     // Marca de que la numeración de pedidos ya es por día (ver applyPersistedData).
@@ -300,6 +302,7 @@ export function useInventoryStore() {
     const nextHlGoal = parsed.hlGoal ?? null;
     const nextDailyHlGoal = parsed.dailyHlGoal ?? null;
     const nextDailyBlisterGoal = parsed.dailyBlisterGoal ?? null;
+    const nextProductGoals = parsed.productGoals && typeof parsed.productGoals === "object" && !Array.isArray(parsed.productGoals) ? parsed.productGoals : {};
     const nextWaitlist = Array.isArray(parsed.waitlist) ? parsed.waitlist : [];
     // Migración única: datos de antes del registro de clientes -- se arma
     // desde los movimientos que ya hay (negocio y teléfono más recientes).
@@ -356,6 +359,7 @@ export function useInventoryStore() {
     setHlGoal(nextHlGoal);
     setDailyHlGoal(nextDailyHlGoal);
     setDailyBlisterGoal(nextDailyBlisterGoal);
+    setProductGoals(nextProductGoals);
     setWaitlist(nextWaitlist);
     setCustomers(nextCustomers);
     setProductFormats(nextProductFormats);
@@ -379,7 +383,7 @@ export function useInventoryStore() {
         prices: nextPrices, pricesAreUsd: migratedPricesToUsd ? true : (parsed.pricesAreUsd ?? false),
         cumulativeRevenue: nextCumulativeRevenue, cumulativeHl: nextCumulativeHl,
         exchangeRate: nextExchangeRate, commissionPercent: nextCommissionPercent, showPrices: nextShowPrices, hlGoal: nextHlGoal,
-        dailyHlGoal: nextDailyHlGoal, dailyBlisterGoal: nextDailyBlisterGoal, goalProductsMigrated: true, hlPerFormatMigrated: true, waitlist: nextWaitlist, customers: nextCustomers, productFormats: nextProductFormats, orderSeqPerDay: true,
+        dailyHlGoal: nextDailyHlGoal, dailyBlisterGoal: nextDailyBlisterGoal, productGoals: nextProductGoals, goalProductsMigrated: true, hlPerFormatMigrated: true, waitlist: nextWaitlist, customers: nextCustomers, productFormats: nextProductFormats, orderSeqPerDay: true,
         whatsappPhone: nextWhatsappPhone, whatsappContactName: nextWhatsappContactName,
         supervisorPhone: nextSupervisorPhone, supervisorContactName: nextSupervisorContactName, cierreVentasHour: nextCierreVentasHour,
         senderName: nextSenderName, sendSenderName: nextSendSenderName, sendBusinessName: nextSendBusinessName,
@@ -1402,7 +1406,7 @@ export function useInventoryStore() {
   return {
     products, stock, movements, lastAdjustedAt, prices,
     cumulativeRevenue, cumulativeHl, exchangeRate, setExchangeRate, commissionPercent, setCommissionPercent,
-    showPrices, setShowPrices, hlGoal, setHlGoal, dailyHlGoal, setDailyHlGoal, dailyBlisterGoal, setDailyBlisterGoal,
+    showPrices, setShowPrices, hlGoal, setHlGoal, dailyHlGoal, setDailyHlGoal, dailyBlisterGoal, setDailyBlisterGoal, productGoals, setProductGoals,
     waitlist, addWaitlistEntry, removeWaitlistEntry, restockAlerts, dismissRestockAlert,
     customers, deleteCustomer,
     productFormats, saveProductFormat, deleteProductFormat, editProductFormat,

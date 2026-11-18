@@ -62,7 +62,7 @@ export default function InventoryApp() {
   const {
     products, stock, movements, lastAdjustedAt, prices,
     cumulativeRevenue, cumulativeHl, exchangeRate, setExchangeRate, commissionPercent, setCommissionPercent,
-    showPrices, setShowPrices, hlGoal, setHlGoal, dailyHlGoal, setDailyHlGoal, dailyBlisterGoal, setDailyBlisterGoal,
+    showPrices, setShowPrices, hlGoal, setHlGoal, dailyHlGoal, setDailyHlGoal, dailyBlisterGoal, setDailyBlisterGoal, productGoals, setProductGoals,
     waitlist, addWaitlistEntry, removeWaitlistEntry, restockAlerts, dismissRestockAlert,
     customers, deleteCustomer,
     productFormats, saveProductFormat, deleteProductFormat, editProductFormat,
@@ -347,6 +347,13 @@ export default function InventoryApp() {
             onDailyBlisterGoalChange={(next) => {
               setDailyBlisterGoal(next);
               persist({ ...currentPersistedState, dailyBlisterGoal: next });
+            }}
+            productGoals={productGoals}
+            onProductGoalChange={(code, next) => {
+              const { [code]: _removed, ...rest } = productGoals;
+              const goals = next == null ? rest : { ...rest, [code]: next };
+              setProductGoals(goals);
+              persist({ ...currentPersistedState, productGoals: goals });
             }}
             editColorInputs={editColorInputs}
             setEditColorInputs={setEditColorInputs}

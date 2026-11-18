@@ -27,6 +27,21 @@ export function goalTotals(movements, products) {
   return { blisters, hl };
 }
 
+// Metas por producto (una por anillo, en este orden): lo vendido hoy de cada uno, en
+// unidades (blísteres). `kind` decide el color del anillo.
+export const PRODUCT_GOAL_CODES = [
+  { code: "M1500", label: "Malta 1500ml", lines: ["Malta", "1500ml"], kind: "malta" },
+  { code: "M330", label: "Malta 330ml", lines: ["Malta", "330ml"], kind: "malta" },
+  { code: "P1500", label: "Cerveza 1500ml", lines: ["Cerveza", "1500ml"], kind: "cerveza" },
+  { code: "P500", label: "Cerveza 500ml", lines: ["Cerveza", "500ml"], kind: "cerveza" },
+  { code: "P330", label: "Cerveza 330ml", lines: ["Cerveza", "330ml"], kind: "cerveza" },
+];
+
+// Unidades vendidas de un producto en un grupo de movimientos (quien llama pasa los de hoy ya enviados).
+export function productSoldToday(movements, code) {
+  return movements.reduce((sum, m) => (m.type === "venta" && m.code === code ? sum + m.qty : sum), 0);
+}
+
 // Migración única de datos guardados antes de que esto existiera: marca los
 // productos cuyo código es P o M seguido de un número (P500, P1500, M330,
 // M1500...) y que vienen en Sixpack -- la cerveza (Parranda) y la malta

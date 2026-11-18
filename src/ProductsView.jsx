@@ -9,7 +9,7 @@ import { unitPrice } from "./productFormats";
 import { getHlBackfill } from "./hlBackfill";
 import { customerLabel } from "./nameLabels";
 import { formatProductForShare, shareProductPhoto } from "./productShare";
-import { goalTotals, isGoalProduct, monthHl } from "./goals";
+import { goalTotals, isGoalProduct, monthHl, PRODUCT_GOAL_CODES, productSoldToday } from "./goals";
 import { todayStr } from "./dateUtils";
 import { formatUnits, hlPerFormat } from "./hl";
 import GoalRing from "./GoalRing.jsx";
@@ -108,6 +108,8 @@ export default function ProductsView({
   productImages,
   dailyBlisterGoal,
   onDailyBlisterGoalChange,
+  productGoals = {},
+  onProductGoalChange = () => {},
   hlGoal,
   onHlGoalChange,
   todaysMovements = [],
@@ -123,6 +125,9 @@ export default function ProductsView({
   // productos marcados como cerveza o malta (igual que el resumen de Pedidos).
   const goalProductCount = products.filter((p) => !p.archived && isGoalProduct(p)).length;
   const goalToday = goalTotals(todaysMovements.filter((m) => m.sent), products);
+  // Metas por producto: solo los que existen y no están archivados; avance = vendido (enviado) hoy.
+  const soldTodayMovements = todaysMovements.filter((m) => m.sent);
+  const productGoalRings = PRODUCT_GOAL_CODES.filter((g) => products.some((p) => p.code === g.code && !p.archived));
   // La meta general se acumula por mes: HL vendido del día 1 hasta hoy.
   const goalMonthHl = monthHl(movements, products, todayStr());
   const [waitPanelCode, setWaitPanelCode] = useState(null);
@@ -548,6 +553,35 @@ export default function ProductsView({
                 onGoalChange={onHlGoalChange}
               />
             </div>
+            {productGoalRings.length > 0 && (
+              <>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", margin: "14px 0 6px", padding: "0 4px" }}>
+                  Por producto: unidades vendidas hoy.
+                </div>
+                {["cerveza", "malta"].map((kind) => {
+                  const row = productGoalRings.filter((g) => g.kind === kind);
+                  if (row.length === 0) return null;
+                  return (
+                    <div key={kind} style={{ display: "flex", gap: 4, marginBottom: 6 }}>
+                      {row.map((g) => (
+                        <GoalRing
+                          key={g.code}
+                          label={g.label}
+                          lines={g.lines}
+                          value={productSoldToday(soldTodayMovements, g.code)}
+                          goal={productGoals[g.code] ?? null}
+                          decimals={0}
+                          color={kind === "malta" ? "var(--green)" : "var(--orange)"}
+                          parseGoal={(raw) => parseInt(raw, 10)}
+                          onGoalChange={(next) => onProductGoalChange(g.code, next)}
+                        />
+                      ))}
+                      {Array.from({ length: 3 - row.length }, (_, i) => <div key={"pad" + i} style={{ flex: 1, minWidth: 0 }} />)}
+                    </div>
+                  );
+                })}
+              </>
+            )}
             {goalProductCount === 0 && (
               <div style={{ fontSize: 12, color: "var(--orange-text)", marginTop: 10, padding: "0 4px" }}>
                 Marca en Ajustar los productos de cerveza y malta para ver el avance de hoy.
