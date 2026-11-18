@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { getWeekStartStr, getPreviousWeekRangeStr, getMonthStartStr, todayStr, formatDate } from "./dateUtils";
+import { ChevronDown } from "lucide-react";
+import { getWeekStartStr, getPreviousWeekRangeStr, getMonthStartStr, todayStr, formatDate, formatDateShort } from "./dateUtils";
+import { dailySales } from "./dailySales";
 import { formatCUP, formatUSD, convertToUSD, revenueInRange, totalRevenueInRange, monthWeeklyBreakdown } from "./money";
 import { getCustomerSalesTotals, getCustomerStats } from "./customerHelpers";
 import { isCommittedMovement } from "./orderHelpers";
@@ -32,6 +34,14 @@ export default function WeeklySummary({
   const commissionCUP = (monthTotal * (commissionPercent || 0)) / 100;
   const commissionUSD = convertToUSD(commissionCUP, exchangeRate);
   const [commissionInput, setCommissionInput] = useState(() => (commissionPercent ? String(commissionPercent) : ""));
+  // Productos abiertos para ver sus ventas día por día (de lunes a hoy).
+  const [openDays, setOpenDays] = useState(() => new Set());
+  const toggleDays = (code) => setOpenDays((prev) => {
+    const next = new Set(prev);
+    if (next.has(code)) next.delete(code);
+    else next.add(code);
+    return next;
+  });
   const activeProducts = products.filter((p) => !p.archived);
   // Con datos de ventas ya calculados abajo por producto, se filtran los
   // que no tuvieron actividad ni esta semana ni la anterior -- mismo criterio
@@ -111,6 +121,54 @@ export default function WeeklySummary({
                   <div className="bargrow" style={{ ...riseStyle(i), width: `${(previous / maxUnits) * 100}%`, height: "100%", background: "var(--border-strong)" }} />
                 </div>
               </div>
+
+              {current > 0 && (
+                <button
+                  type="button"
+                  aria-label={`Ver por día ${p.short}`}
+                  aria-expanded={openDays.has(p.code)}
+                  onClick={() => toggleDays(p.code)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 4, marginTop: 8, padding: "2px 0", background: "none", border: "none",
+                    fontFamily: "inherit", fontSize: 12.5, fontWeight: 600, color: "var(--text-muted)", cursor: "pointer",
+                  }}
+                >
+                  <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" style={{ transform: openDays.has(p.code) ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
+                  {openDays.has(p.code) ? "Ocultar días" : "Ver por día"}
+                </button>
+              )}
+              {current > 0 && openDays.has(p.code) && (() => {
+                const days = dailySales(movements, p.code, weekStart, today);
+                const maxDay = Math.max(...days.map((d) => d.units), 1);
+                return (
+                  <div data-day-breakdown={p.short} style={{ marginTop: 6 }}>
+                    {days.map((d) => (
+                      <div
+                        key={d.date}
+                        data-day-row={d.date}
+                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderTop: "1px solid var(--divider)", fontSize: 13, opacity: d.units > 0 ? 1 : 0.55 }}
+                      >
+                        <span style={{ width: 104, flexShrink: 0, whiteSpace: "nowrap", color: "var(--text-muted)" }}>
+                          {formatDateShort(d.date)}
+                          {d.date === today && <span style={{ marginLeft: 4, fontSize: 10.5, fontWeight: 700, color: "var(--accent-green-text)" }}>Hoy</span>}
+                        </span>
+                        <div style={{ flex: 1, height: 5, borderRadius: 3, background: "var(--divider)", overflow: "hidden" }}>
+                          <div style={{ width: `${(d.units / maxDay) * 100}%`, height: "100%", background: p.color }} />
+                        </div>
+                        <span style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", minWidth: 52, textAlign: "right" }}>
+                          <span data-day-units>{d.units}</span>
+                          <span style={{ fontWeight: 400, color: "var(--text-muted)" }}> uds</span>
+                        </span>
+                        {showPrices && (
+                          <span style={{ minWidth: 74, textAlign: "right", fontSize: 12, color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                            {d.revenue > 0 ? formatCUP(d.revenue) : "—"}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
