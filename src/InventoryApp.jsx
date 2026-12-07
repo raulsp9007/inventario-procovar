@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, Search } from "lucide-react";
 import { downloadBackup, downloadFile, shareBackup } from "./backup";
 import { formatDate, daysSince, todayStr, formatHour12 } from "./dateUtils.js";
 import { groupAllOrders, isPastCierre, getCierrePending } from "./orderHelpers.js";
@@ -16,6 +16,7 @@ import Settings from "./Settings.jsx";
 import PulseNumber from "./PulseNumber.jsx";
 import UpdateBanner from "./UpdateBanner.jsx";
 import CierreDelDia from "./CierreDelDia.jsx";
+import SearchOverlay from "./SearchOverlay.jsx";
 import { buildClosingSummary } from "./closing.js";
 import { sendSupervisorSummary } from "./supervisorSummary.js";
 import { usePwaStatus, applyUpdate, dismissUpdate } from "./pwaStatus.js";
@@ -53,6 +54,8 @@ export default function InventoryApp() {
   // Cliente de la lista de espera al que se le va a hacer el pedido: Orders
   // lo consume al montarse (abre Nuevo pedido ya cargado) y lo limpia.
   const [orderPrefill, setOrderPrefill] = useState(null);
+  // Lupa del encabezado: búsqueda de clientes y productos (SearchOverlay).
+  const [searchOpen, setSearchOpen] = useState(false);
   // Cliente tocado desde Pedidos ({ name, edit }): Customers lo consume al
   // montarse (expande su ficha, o abre su edición si edit) y lo limpia.
   const [customerToOpen, setCustomerToOpen] = useState(null);
@@ -153,6 +156,22 @@ export default function InventoryApp() {
 
       <RadialNav view={view} setView={setView} />
 
+      {searchOpen && (
+        <SearchOverlay
+          customers={customers}
+          movements={movements}
+          products={products}
+          stock={stock}
+          prices={prices}
+          exchangeRate={exchangeRate}
+          showPrices={showPrices}
+          onClose={() => setSearchOpen(false)}
+          onNewOrder={(name) => { setOrderPrefill({ customerName: name }); setView("pedidos"); setSearchOpen(false); }}
+          onOpenCustomer={(name) => { setCustomerToOpen({ name, edit: false }); setView("clientes"); setSearchOpen(false); }}
+          onOpenProduct={() => { setView("stock"); setSearchOpen(false); }}
+        />
+      )}
+
       {cierreOpen && (
         <CierreDelDia
           summary={buildClosingSummary({
@@ -183,7 +202,18 @@ export default function InventoryApp() {
       )}
 
       <div style={{ background: "var(--ink)", color: "var(--cream)", padding: "24px 16px 20px" }}>
-        <div style={{ maxWidth: 880, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ position: "relative", maxWidth: 880, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Buscar"
+            style={{
+              position: "absolute", top: -6, right: 0, width: 40, height: 40, borderRadius: 10, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.22)", color: "var(--cream)",
+            }}
+          >
+            <Search size={18} strokeWidth={2.2} />
+          </button>
           <div>
             <div style={{ fontSize: 12, letterSpacing: "0.14em", color: "var(--on-ink-label)", fontWeight: 600, marginBottom: 4 }}>PROCOVAR · GESTOR DE VENTAS</div>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: "-0.01em" }}>Control de inventario</h1>

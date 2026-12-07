@@ -626,8 +626,9 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
     const knownCustomer = findRegistryCustomer(customers, prefill.customerName);
     setBusinessName(knownCustomer ? knownCustomer.businessName : "");
     setCustomerPhone(knownCustomer ? cubanPhoneLocalPart(knownCustomer.phone) : "");
-    setDraftLines([{ code: prefill.code, qty: String(prefill.qty) }]);
-    waitlistEntryIdRef.current = prefill.waitId;
+    // Desde la lista de espera trae producto y cantidad; desde la búsqueda solo el cliente.
+    if (prefill.code) setDraftLines([{ code: prefill.code, qty: String(prefill.qty) }]);
+    waitlistEntryIdRef.current = prefill.waitId ?? null;
     setModalOpen(true);
     onPrefillConsumed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
