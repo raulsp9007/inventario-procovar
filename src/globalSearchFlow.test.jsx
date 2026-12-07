@@ -56,6 +56,26 @@ describe("Lupa de búsqueda", () => {
     expect(screen.getByText(/Escribe un nombre, negocio, teléfono, código o producto/)).toBeTruthy();
   });
 
+  it("el botón de buscar es flotante: en Pedidos queda justo encima del + de Nuevo pedido", async () => {
+    seed("pedidos");
+    render(<InventoryApp />);
+    const fab = await screen.findByRole("button", { name: "Buscar" });
+    const plus = screen.getByRole("button", { name: "Nuevo pedido" });
+    expect(fab.style.position).toBe("fixed");
+    expect(plus.style.position).toBe("fixed");
+    // El + está a 76px del borde y mide 56: el de buscar va más arriba, sin tocarlo (76 + 56 = 132 < 144).
+    expect(fab.style.bottom).toContain("144px");
+    expect(plus.style.bottom).toContain("76px");
+    expect(fab.style.right).toBe("24px"); // centrado sobre el + (20px de borde y 56 de ancho)
+  });
+
+  it("en las otras pestañas ocupa el lugar del +", async () => {
+    seed("stock");
+    render(<InventoryApp />);
+    const fab = await screen.findByRole("button", { name: "Buscar" });
+    expect(fab.style.bottom).toContain("76px");
+  });
+
   it("muestra clientes y productos que coinciden, cada uno con su acción directa", async () => {
     seed();
     render(<InventoryApp />);

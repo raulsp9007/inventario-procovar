@@ -156,6 +156,23 @@ export default function InventoryApp() {
 
       <RadialNav view={view} setView={setView} />
 
+      {/* Botón flotante de búsqueda: en Pedidos queda justo encima del "+" de Nuevo pedido; en el resto, en el lugar de ese botón. */}
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        aria-label="Buscar"
+        title="Buscar cliente o producto"
+        data-search-fab=""
+        style={{
+          position: "fixed", right: 24, zIndex: 40, width: 48, height: 48, borderRadius: "50%", cursor: "pointer",
+          bottom: view === "pedidos" ? "calc(144px + env(safe-area-inset-bottom, 0px))" : "calc(76px + env(safe-area-inset-bottom, 0px))",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border-strong)", boxShadow: "0 4px 14px rgba(0,0,0,0.3)",
+        }}
+      >
+        <Search size={20} strokeWidth={2.2} />
+      </button>
+
       {searchOpen && (
         <SearchOverlay
           customers={customers}
@@ -202,18 +219,7 @@ export default function InventoryApp() {
       )}
 
       <div style={{ background: "var(--ink)", color: "var(--cream)", padding: "24px 16px 20px" }}>
-        <div style={{ position: "relative", maxWidth: 880, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Buscar"
-            style={{
-              position: "absolute", top: -6, right: 0, width: 40, height: 40, borderRadius: 10, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-              background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.22)", color: "var(--cream)",
-            }}
-          >
-            <Search size={18} strokeWidth={2.2} />
-          </button>
+        <div style={{ maxWidth: 880, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>
             <div style={{ fontSize: 12, letterSpacing: "0.14em", color: "var(--on-ink-label)", fontWeight: 600, marginBottom: 4 }}>PROCOVAR · GESTOR DE VENTAS</div>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: "-0.01em" }}>Control de inventario</h1>
