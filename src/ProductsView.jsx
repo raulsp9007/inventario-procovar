@@ -116,6 +116,8 @@ export default function ProductsView({
   editGoalInputs = {},
   setEditGoalInputs,
   listSlot,
+  focusProduct = null,
+  onFocusProductConsumed = () => {},
 }) {
   const allOrders = useMemo(() => groupAllOrders(movements), [movements]);
   const [manualSaleCode, setManualSaleCode] = useState(null);
@@ -171,6 +173,26 @@ export default function ProductsView({
   // existencias" -- solo empuja el resultado a editInputs, como si lo
   // hubieras tipeado vos.
   const [deltaInputs, setDeltaInputs] = useState({});
+  // Producto al que llegar desde la búsqueda: se queda a la vista (pinnedCode) y se resalta un momento (flashCode) mientras se hace scroll hasta él.
+  const [pinnedCode, setPinnedCode] = useState(null);
+  const [flashCode, setFlashCode] = useState(null);
+  useEffect(() => {
+    if (!focusProduct) return;
+    setPinnedCode(focusProduct);
+    setFlashCode(focusProduct);
+    if (lowStockFilterActive) onClearLowStockFilter();
+    onFocusProductConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusProduct]);
+  useEffect(() => {
+    if (!flashCode) return undefined;
+    const scrollTimer = setTimeout(() => {
+      const el = document.querySelector(`[data-product-code="${flashCode}"]`);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    const flashTimer = setTimeout(() => setFlashCode(null), 2400);
+    return () => { clearTimeout(scrollTimer); clearTimeout(flashTimer); };
+  }, [flashCode]);
   // Solo se aplica fuera de modo edición -- si estás ajustando existencias
   // querés ver justo los productos en 0 para reponerlos, no que desaparezcan.
   // Se basa en `stock` (existencia real) nunca en "Libre": una reserva o un
@@ -330,8 +352,9 @@ export default function ProductsView({
     : activeProducts;
   // "Ocultar productos en 0" esconde todos los que tienen inventario 0, también los que
   // tienen clientes en espera: la lista de espera no los mantiene a la vista.
+  // El producto al que se llegó desde la búsqueda (pinnedCode) se muestra aunque esté en 0.
   const visibleProducts = !editMode && hideZeroStock
-    ? lowStockFiltered.filter((p) => (stock[p.code] || 0) > 0)
+    ? lowStockFiltered.filter((p) => (stock[p.code] || 0) > 0 || p.code === pinnedCode)
     : lowStockFiltered;
   // Mover productos solo se puede en modo Ajustar (la vista normal no tiene
   // agarraderas, para no arrastrar sin querer al hacer scroll). dragOrder
@@ -1115,8 +1138,10 @@ export default function ProductsView({
                   border: `1px solid ${isDragging ? "var(--border-strong)" : isLow ? "var(--border-warn)" : "var(--border)"}`,
                   borderRadius: 12, overflow: "hidden",
                   opacity: isDragging ? 0.55 : 1, transform: isDragging ? "rotate(-0.6deg)" : "none",
-                  boxShadow: isVentaOpen || isWaitOpen ? "0 1px 0 var(--border)" : "none",
+                  boxShadow: flashCode === p.code ? "0 0 0 3px var(--orange)" : isVentaOpen || isWaitOpen ? "0 1px 0 var(--border)" : "none",
+                  transition: "box-shadow 0.3s ease",
                 }}
+                data-product-flash={flashCode === p.code ? "true" : undefined}
               >
                 <div style={{ width: 4, flexShrink: 0, background: p.color }} />
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: isVentaOpen || isWaitOpen || productImages ? "column" : "row" }}>

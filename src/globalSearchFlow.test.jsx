@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
 import InventoryApp from "./InventoryApp";
 
 // Lupa del encabezado: busca clientes y productos; cada resultado trae sus acciones (Pedido / Ficha) y la ficha se abre ahí mismo.
@@ -179,6 +179,52 @@ describe("Lupa de búsqueda", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver en Productos" }));
     expect(overlay()).toBeNull();
     expect(localStorage.getItem("procovar-active-tab")).toBe("stock");
+  });
+
+  describe("Ver en Productos hace scroll hasta el producto", () => {
+    async function openProductSheet(query, name) {
+      const input = await openSearch();
+      fireEvent.change(input, { target: { value: query } });
+      fireEvent.click(screen.getByRole("button", { name: `Ficha de ${name}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Ver en Productos" }));
+    }
+
+    it("desplaza la pantalla hasta la tarjeta de ese producto y la resalta un momento", async () => {
+      const scrolled = [];
+      Element.prototype.scrollIntoView = function scroll() { scrolled.push(this.getAttribute("data-product-code")); };
+      seed("pedidos");
+      render(<InventoryApp />);
+      await openProductSheet("malta", "Malta Guajira 330ml");
+      await waitFor(() => expect(document.querySelector('[data-product-code="M330"]')).toBeTruthy());
+      act(() => { vi.advanceTimersByTime(150); });
+      expect(scrolled).toEqual(["M330"]);
+      expect(document.querySelector('[data-product-code="M330"]').getAttribute("data-product-flash")).toBe("true");
+      expect(document.querySelector('[data-product-code="P500"]').getAttribute("data-product-flash")).toBeNull();
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(document.querySelector('[data-product-flash="true"]')).toBeNull();
+    });
+
+    it("si la lista oculta los productos en 0, ese producto aparece igual", async () => {
+      Element.prototype.scrollIntoView = () => {};
+      localStorage.setItem("procovar-ocultar-productos-cero", "1");
+      seed("pedidos");
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      data.stock = { P500: 480, M330: 0 };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render(<InventoryApp />);
+      await openProductSheet("malta", "Malta Guajira 330ml");
+      await waitFor(() => expect(document.querySelector('[data-product-code="M330"]')).toBeTruthy());
+      // La preferencia de ocultar productos en 0 no se toca.
+      expect(localStorage.getItem("procovar-ocultar-productos-cero")).toBe("1");
+    });
+
+    it("también funciona cuando la búsqueda se abre estando ya en Productos", async () => {
+      Element.prototype.scrollIntoView = () => {};
+      seed("stock");
+      render(<InventoryApp />);
+      await openProductSheet("parranda", "Parranda 500ml");
+      await waitFor(() => expect(document.querySelector('[data-product-code="P500"]')).toBeTruthy());
+    });
   });
 
   it("la flecha vuelve de la ficha a los resultados, y de ahí cierra", async () => {

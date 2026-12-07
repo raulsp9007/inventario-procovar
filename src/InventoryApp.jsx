@@ -56,6 +56,8 @@ export default function InventoryApp() {
   const [orderPrefill, setOrderPrefill] = useState(null);
   // Lupa del encabezado: búsqueda de clientes y productos (SearchOverlay).
   const [searchOpen, setSearchOpen] = useState(false);
+  // Producto al que ir desde la búsqueda: Productos lo consume al montarse (hace scroll hasta él y lo resalta).
+  const [productToFocus, setProductToFocus] = useState(null);
   // Cliente tocado desde Pedidos ({ name, edit }): Customers lo consume al
   // montarse (expande su ficha, o abre su edición si edit) y lo limpia.
   const [customerToOpen, setCustomerToOpen] = useState(null);
@@ -185,7 +187,7 @@ export default function InventoryApp() {
           onClose={() => setSearchOpen(false)}
           onNewOrder={(name) => { setOrderPrefill({ customerName: name }); setView("pedidos"); setSearchOpen(false); }}
           onOpenCustomer={(name) => { setCustomerToOpen({ name, edit: false }); setView("clientes"); setSearchOpen(false); }}
-          onOpenProduct={() => { setView("stock"); setSearchOpen(false); }}
+          onOpenProduct={(code) => { setProductToFocus(code); setView("stock"); setSearchOpen(false); }}
         />
       )}
 
@@ -385,6 +387,8 @@ export default function InventoryApp() {
               persist({ ...currentPersistedState, dailyBlisterGoal: next });
             }}
             productGoals={productGoals}
+            focusProduct={productToFocus}
+            onFocusProductConsumed={() => setProductToFocus(null)}
             onProductGoalChange={(code, next) => {
               const { [code]: _removed, ...rest } = productGoals;
               const goals = next == null ? rest : { ...rest, [code]: next };
