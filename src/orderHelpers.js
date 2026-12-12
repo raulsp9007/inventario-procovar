@@ -118,10 +118,6 @@ export function fixSundayScheduledOrders(movements) {
   return changed ? next : movements;
 }
 
-export function groupOrders(movements, dateStr) {
-  return groupAllOrders(movements).filter((order) => order.date === dateStr);
-}
-
 // Mensaje al facturador (contacto de negocio configurado en Config): lleva
 // el negocio del cliente si está guardado, justo debajo de su nombre --
 // ayuda a identificar el pedido cuando el cliente compra a nombre de un

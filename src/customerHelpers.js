@@ -130,48 +130,8 @@ export function getCustomerStats(movements, products) {
   return stats;
 }
 
-// Nombre de negocio guardado para ese cliente (el más reciente entre todos
-// sus pedidos) -- usado para autocompletar al armar un pedido nuevo.
-export function getCustomerBusinessName(movements, customerName) {
-  let businessName = "";
-  let latestTimestamp = "";
-  movements.forEach((m) => {
-    if (m.customerName !== customerName || !m.businessName) return;
-    if (m.timestamp > latestTimestamp) {
-      businessName = m.businessName;
-      latestTimestamp = m.timestamp;
-    }
-  });
-  return businessName;
-}
-
-export function getBusinessNames(movements) {
-  const names = new Set();
-  movements.forEach((m) => {
-    if (m.businessName) names.add(m.businessName);
-  });
-  return Array.from(names);
-}
-
-// Cliente asociado a ese negocio (el más reciente) -- inverso de
-// getCustomerBusinessName, para autocompletar cliente y teléfono al elegir
-// el negocio en vez de escribir primero el nombre del cliente.
-export function getCustomerNameForBusiness(movements, businessName) {
-  let customerName = "";
-  let latestTimestamp = "";
-  movements.forEach((m) => {
-    if (m.businessName !== businessName || !m.customerName) return;
-    if (m.timestamp > latestTimestamp) {
-      customerName = m.customerName;
-      latestTimestamp = m.timestamp;
-    }
-  });
-  return customerName;
-}
-
 // Teléfono guardado para ese cliente (el más reciente entre todos sus
-// pedidos) -- usado para autocompletar al armar un pedido nuevo, igual que
-// getCustomerBusinessName.
+// pedidos) -- conserva este helper para consulta histórica y pruebas.
 // Los números de cliente siempre son de Cuba (+53) -- el campo del
 // formulario solo pide los 8 dígitos locales, el "53" se antepone solo al
 // guardar (necesario para que el link de wa.me funcione). Esto extrae de

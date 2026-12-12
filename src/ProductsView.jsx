@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Check, Pencil, Trash2, History, ChevronDown, ChevronUp, GripVertical, ReceiptText, X, EyeOff, Eye, Hourglass, Camera, Image as ImageIcon, ImageOff, Share2 } from "lucide-react";
+import { Check, Pencil, Trash2, History, ChevronDown, ChevronUp, ReceiptText, X, EyeOff, Eye, Hourglass, Camera, Image as ImageIcon, ImageOff, Share2 } from "lucide-react";
 import { formatDate } from "./dateUtils";
 import { formatCUP, formatUSD, priceToCUP } from "./money";
 import Card from "./Card.jsx";
