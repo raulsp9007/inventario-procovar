@@ -7,7 +7,7 @@ import ReorderSuggestions from "./ReorderSuggestions.jsx";
 import { openPortalSearch, portalSearchText } from "./portalLink";
 import { cierreBlockMessage } from "./cierreFacturacion";
 import { customersToContact, buildCustomerProfile, availableTypical, formatReorderMessage } from "./recommendations";
-import { groupAllOrders, formatOrderForWhatsApp, formatOrderForCustomer, isCommittedOrder, reservedForTomorrow, isPastCierre, getCierrePending, findSameDayOrders, billedByProduct } from "./orderHelpers";
+import { groupAllOrders, formatOrderForWhatsApp, formatOrderForCustomer, isCommittedOrder, reservedForTomorrow, isPastCierre, getCierrePending, findSameDayOrders, billedByProduct, foldText, orderMatchesText } from "./orderHelpers";
 import { matchCustomerNames, getCustomerOrders, findNearDuplicateCustomerName, toCubanPhone, cubanPhoneLocalPart } from "./customerHelpers";
 import { registryNames, findRegistryCustomer, registryBusinessNames, registryCustomerNameForBusiness, findCustomerByCode } from "./customerRegistry";
 import { productChipColors } from "./colorUtils";
@@ -415,7 +415,7 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
   // "para mañana" -- ver hoyLocked más abajo).
   const todayIsSunday = isSundayStr(today);
   const pastCierreDeVentas = isPastCierre(cierreVentasHour) || todayIsSunday;
-  const searchTerm = orderSearch.trim().toLowerCase();
+  const searchTerm = foldText(orderSearch);
   const pastCutoff = getDateNDaysAgoStr(PAST_ORDERS_DAYS, today);
 
   // groupAllOrders + los 3 filtros/sorts escanean todos los movimientos en
@@ -430,7 +430,7 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
     totalTodayCount, totalUpcomingCount, confirmedTodayCount, confirmedUpcomingCount,
     filterCounts,
   } = useMemo(() => {
-    const matchesSearch = (order) => !searchTerm || order.customerName.toLowerCase().includes(searchTerm);
+    const matchesSearch = (order) => !searchTerm || orderMatchesText(order, searchTerm);
     const matchesStatusFilter = (order) =>
       (!filterUnsent && !filterUnconfirmed && !filterUnsentToCustomer) ||
       (filterUnsent && !order.sent) ||
@@ -546,6 +546,9 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
   // pedidos): así reflejan el teléfono y negocio editados en Clientes, y un
   // cliente sin pedidos también se sugiere.
   const customerNamesList = registryNames(customers);
+  const businessNamesList = registryBusinessNames(customers);
+  const orderSearchSuggestions = Array.from(new Set([...customerNamesList, ...businessNamesList]))
+    .filter((name) => foldText(name).includes(searchTerm));
   // Código del cliente por nombre, para mostrarlo en cada tarjeta de pedido.
   const codeByName = useMemo(() => new Map(customers.filter((c) => c.code).map((c) => [c.name, c.code])), [customers]);
   const suggestions = showSuggestions
@@ -1577,8 +1580,8 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
         <div style={{ width: 1, background: "var(--border)", margin: "8px 0" }} />
         <button
           onClick={() => setSearchOpen(true)}
-          title="Buscar cliente"
-          aria-label="Buscar cliente"
+          title="Buscar cliente o negocio"
+          aria-label="Buscar cliente o negocio"
           style={{
             flexShrink: 0, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center",
             border: "none", cursor: "pointer",
@@ -1616,7 +1619,7 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>Buscar cliente</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>Buscar pedido</span>
               <button
                 onClick={() => setSearchOpen(false)}
                 title="Cerrar"
@@ -1632,7 +1635,7 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
             <input
               autoFocus
               type="text"
-              placeholder="Nombre del cliente"
+              placeholder="Nombre del cliente o negocio"
               value={orderSearch}
               onChange={(e) => setOrderSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
@@ -1643,7 +1646,7 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
               }}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 240, overflowY: "auto" }}>
-              {matchCustomerNames(customerNamesList, orderSearch).slice(0, 8).map((name) => (
+              {orderSearchSuggestions.slice(0, 8).map((name) => (
                 <button
                   key={name}
                   onClick={() => { setOrderSearch(name); setSearchOpen(false); }}
