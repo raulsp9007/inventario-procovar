@@ -572,7 +572,6 @@ export default function Orders({ onOpenCierre, theme, products, movements, custo
     setCustomerPhone(known ? cubanPhoneLocalPart(known.phone) : "");
   }
 
-  const businessNamesList = registryBusinessNames(customers);
   const businessSuggestions = showBusinessSuggestions
     ? matchCustomerNames(businessNamesList, businessName).map((name) => ({ name, customerName: registryCustomerNameForBusiness(customers, name) }))
     : [];
