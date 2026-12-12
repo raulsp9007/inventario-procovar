@@ -303,3 +303,21 @@ export function findSameDayOrders(orders, customers, { name, code, date, exclude
   if (names.size === 0) return [];
   return orders.filter((o) => !o.manual && o.orderId !== excludeOrderId && o.date === date && names.has(key(o.customerName)));
 }
+
+
+// Normaliza texto para buscar pedidos sin depender de mayúsculas, tildes
+// o espacios al inicio/final.
+export function foldText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+// La búsqueda del tablero encuentra coincidencias parciales por cliente o negocio.
+export function orderMatchesText(order, query) {
+  const term = foldText(query);
+  if (!term) return true;
+  return [order?.customerName, order?.businessName].some((value) => foldText(value).includes(term));
+}
