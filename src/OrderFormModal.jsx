@@ -2,7 +2,6 @@ import { useState } from "react";
 import { X, Check, Info, AlertTriangle, ChevronDown, History, Contact, Lock, Lightbulb, ExternalLink } from "lucide-react";
 import { nextBusinessDayStr, formatDateShort, formatDate } from "./dateUtils";
 import { formatCUP, priceToCUP } from "./money";
-import { productChipColors } from "./colorUtils";
 import { getCustomerProductHistory } from "./customerHelpers";
 import CodeField from "./CodeField.jsx";
 
