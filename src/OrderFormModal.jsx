@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Check, Info, AlertTriangle, ChevronDown, History, Contact, Lock, Lightbulb, ExternalLink } from "lucide-react";
 import { nextBusinessDayStr, formatDateShort, formatDate } from "./dateUtils";
 import { formatCUP, priceToCUP } from "./money";
@@ -50,6 +50,11 @@ export default function OrderFormModal({
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [phonePickerError, setPhonePickerError] = useState("");
+
+  useEffect(() => {
+    if (open) setNoteOpen(Boolean(editingOrderId && note?.trim()));
+  }, [open, editingOrderId]);
+
   if (!open) return null;
 
   // Autocompletar el teléfono del cliente eligiendo un contacto del
