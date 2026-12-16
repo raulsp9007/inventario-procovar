@@ -49,6 +49,11 @@ afterEach(() => {
 });
 
 describe("Editar un pedido conserva sus marcas", () => {
+  it("muestra la nota existente al abrir la edición", async () => {
+    seed({ note: "Entregar en la entrada lateral" });
+    await openEdit();
+    expect(screen.getByPlaceholderText("Nota")).toHaveValue("Entregar en la entrada lateral");
+  });
   it("cambiar la cantidad deja Enviado, Facturado y Confirmado a mano (con su hora) como estaban", async () => {
     seed();
     await openEdit();
